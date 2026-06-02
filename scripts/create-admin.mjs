@@ -8,7 +8,8 @@ import { stdin as input, stdout as output } from "node:process";
 const cwd = process.cwd();
 loadEnv(".env");
 loadEnv(".env.local");
-const storePath = process.env.AI_COST_STORE_PATH || path.join(cwd, ".data", "ai-cost-housekeeper.json");
+const dataDir = process.env.AI_COST_DATA_DIR || path.join(cwd, ".data");
+const storePath = process.env.AI_COST_STORE_PATH || path.join(dataDir, "ai-cost-housekeeper.json");
 
 function loadEnv(file) {
   const target = path.join(cwd, file);
@@ -91,6 +92,9 @@ function emptyStore() {
 
 async function readStore() {
   if (useSupabasePersistence()) return readSupabaseStore();
+  if (process.env.DEPLOY_MODE === "saas" && !allowSaasLocalJson()) {
+    throw new Error("SaaS 模式创建管理员前必须配置 Supabase/PostgreSQL，或显式设置 ALLOW_SAAS_LOCAL_JSON=true。");
+  }
   if (!existsSync(storePath)) return emptyStore();
   const raw = (await readFile(storePath, "utf8")).trim();
   return raw ? JSON.parse(raw) : emptyStore();
@@ -100,6 +104,9 @@ async function writeStore(store) {
   if (useSupabasePersistence()) {
     await writeSupabaseStore(store);
     return;
+  }
+  if (process.env.DEPLOY_MODE === "saas" && !allowSaasLocalJson()) {
+    throw new Error("SaaS 模式写入管理员前必须配置 Supabase/PostgreSQL，或显式设置 ALLOW_SAAS_LOCAL_JSON=true。");
   }
   await mkdir(path.dirname(storePath), { recursive: true });
   await writeFile(storePath, `${JSON.stringify(store, null, 2)}\n`, "utf8");
@@ -111,6 +118,10 @@ function supabaseUrl() {
 
 function useSupabasePersistence() {
   return process.env.DEPLOY_MODE === "saas" && Boolean(supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function allowSaasLocalJson() {
+  return process.env.ALLOW_SAAS_LOCAL_JSON === "true";
 }
 
 function supabaseHeaders(extra = {}) {

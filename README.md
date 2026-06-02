@@ -88,7 +88,7 @@ COOKIE_SECURE=true
 NEXT_PUBLIC_APP_URL=https://your-domain.com
 ```
 
-生产环境建议配置 Supabase PostgreSQL 和 Supabase Storage：
+生产环境必须配置 Supabase PostgreSQL 和 Supabase Storage，或在单台云服务器小范围 Beta 时显式允许本地 JSON：
 
 ```bash
 DATABASE_URL=
@@ -99,11 +99,19 @@ SUPABASE_SERVICE_ROLE_KEY=
 AUTH_SECRET=
 ```
 
+如果没有配置 Supabase/PostgreSQL，SaaS 模式会拒绝使用隐式本地 JSON，避免在无状态部署平台上丢失公众用户数据。仅当你明确知道自己在单台云服务器上使用持久化数据目录并做好备份时，才可以设置：
+
+```bash
+ALLOW_SAAS_LOCAL_JSON=true
+```
+
 首次创建管理员：
 
 ```bash
 ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-this-password ADMIN_ROLE=super_admin npm run create-admin
 ```
+
+SaaS 模式下，普通用户注册不会自动成为管理员。管理员必须通过 `npm run create-admin` 创建或更新。
 
 更多步骤见 [DEPLOYMENT.md](./DEPLOYMENT.md) 和 [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)。
 
@@ -191,7 +199,7 @@ PAYMENT_MODE=manual
 - 企业微信 / 飞书 / 邮件提醒
 - 私有部署、维护和成本优化咨询
 
-更完整的产品路线见 [ROADMAP.md](./ROADMAP.md)。
+更完整的产品路线见 [ROADMAP.md](./ROADMAP.md)。公开 Beta 前请阅读 [docs/PUBLIC_BETA_CHECKLIST.md](./docs/PUBLIC_BETA_CHECKLIST.md)。
 
 ## 贡献
 

@@ -53,8 +53,10 @@ import {
   type ModelAsset
 } from "@/lib/types";
 import { uid } from "@/lib/utils";
+import { uploadExists } from "@/lib/server/storage";
 
-const storePath = path.join(process.cwd(), ".data", "ai-cost-housekeeper.json");
+const dataDir = process.env.AI_COST_DATA_DIR || path.join(process.cwd(), ".data");
+const storePath = path.join(dataDir, "ai-cost-housekeeper.json");
 const SESSION_TTL_DAYS = 14;
 const manualPaymentMethods = ["wechat_qr", "alipay_qr", "bank_transfer", "other"] as const;
 const SUPABASE_APP_STATE_ID = "default";
@@ -71,7 +73,16 @@ function useSupabasePersistence() {
   return getDeployMode() === "saas" && Boolean(supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+function allowSaasLocalJson() {
+  return process.env.ALLOW_SAAS_LOCAL_JSON === "true";
+}
+
+function missingSaasPersistence() {
+  return getDeployMode() === "saas" && !useSupabasePersistence() && !allowSaasLocalJson();
+}
+
 export function getPersistenceProvider() {
+  if (missingSaasPersistence()) return "unconfigured";
   return useSupabasePersistence() ? "supabase_postgres_jsonb" : "local_json";
 }
 
@@ -355,6 +366,9 @@ async function readSupabaseStore(): Promise<StoreShape> {
 }
 
 async function readStore(): Promise<StoreShape> {
+  if (missingSaasPersistence()) {
+    throw new Error("SaaS 模式必须配置 Supabase/PostgreSQL 持久化，或显式设置 ALLOW_SAAS_LOCAL_JSON=true。");
+  }
   const rawStore = useSupabasePersistence() ? await readSupabaseStore() : await readLocalStore();
   const store = normalizeStore(rawStore);
   store.subscriptions = (store.subscriptions ?? []).map((item) => ({
@@ -411,12 +425,13 @@ export async function getDeploymentHealth() {
     supabaseUrl: Boolean(supabaseUrl()),
     supabaseServiceRoleKey: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
     databaseUrl: Boolean(process.env.DATABASE_URL),
+    allowSaasLocalJson: allowSaasLocalJson(),
     paymentProofBucket: process.env.STORAGE_BUCKET_PAYMENT_PROOFS || "payment-proofs"
   };
   try {
     const store = await readStore();
     return {
-      ok: true,
+      ok: !missingSaasPersistence(),
       mode,
       persistence,
       checks,
@@ -630,7 +645,7 @@ export async function registerUser(email: string, password: string, name?: strin
     name: name?.trim() || normalized.split("@")[0],
     plan: "个人版",
     authProvider: "password",
-    role: store.users.length === 0 ? "super_admin" : "user",
+    role: getDeployMode() === "local" && store.users.length === 0 ? "super_admin" : "user",
     status: "active",
     passwordHash: hash,
     passwordSalt: salt,
@@ -664,7 +679,7 @@ async function ensureDemoUser(store: StoreShape) {
       name: "演示账号",
       plan: "个人版",
       authProvider: "demo",
-      role: "super_admin",
+      role: getDeployMode() === "local" ? "super_admin" : "user",
       status: "active",
       passwordHash: hash,
       passwordSalt: salt,
@@ -1271,6 +1286,14 @@ export async function submitManualPayment(
   const amountPaid = Number(input.amountPaid);
   if (!Number.isFinite(amountPaid) || amountPaid <= 0) throw new Error("请填写有效实付金额。");
   if (!input.proofImageUrl?.trim()) throw new Error("请上传付款截图。");
+  const submittedProofFile = proofFileName(input.proofImageUrl);
+  const ownerPart = userId.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!submittedProofFile.startsWith(`payment_proof_${ownerPart}_`)) {
+    throw new Error("付款凭证必须由当前账号上传。");
+  }
+  if (!(await uploadExists(submittedProofFile, "payment_proof"))) {
+    throw new Error("付款凭证文件不存在，请重新上传。");
+  }
   const now = new Date().toISOString();
   store.paymentProofs
     .filter((proof) => proof.orderId === order.id && proof.status === "submitted")

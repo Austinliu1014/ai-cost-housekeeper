@@ -11,6 +11,8 @@ DATA_DIR="/var/lib/ai-cost-housekeeper"
 SERVICE_USER="ai-cost-housekeeper"
 PORT="3015"
 COOKIE_SECURE="false"
+DEPLOY_MODE="${DEPLOY_MODE:-local}"
+ALLOW_SAAS_LOCAL_JSON="${ALLOW_SAAS_LOCAL_JSON:-false}"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "请用 root 或 sudo 运行。"
@@ -80,6 +82,8 @@ Environment=NODE_ENV=production
 Environment=PORT=${PORT}
 Environment=HOSTNAME=127.0.0.1
 Environment=COOKIE_SECURE=${COOKIE_SECURE}
+Environment=DEPLOY_MODE=${DEPLOY_MODE}
+Environment=ALLOW_SAAS_LOCAL_JSON=${ALLOW_SAAS_LOCAL_JSON}
 Environment=AI_COST_DATA_DIR=${DATA_DIR}
 ExecStart=/bin/bash ${APP_DIR}/start.sh
 Restart=always

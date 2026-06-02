@@ -6,9 +6,13 @@
 
 - [ ] `.env`、`.env.local` 不得提交到 GitHub。
 - [ ] 数据库密码不得出现在代码、截图、README 或 issue 中。
+- [ ] SaaS 模式必须配置 Supabase/PostgreSQL，或明确设置 `ALLOW_SAAS_LOCAL_JSON=true` 并完成数据备份。
+- [ ] SaaS 模式下管理员必须通过 `npm run create-admin` 创建，不能依赖首个注册用户自动成为管理员。
 - [ ] `SUPABASE_SERVICE_ROLE_KEY` 只能在后端环境变量中使用，不能出现在前端代码或 `NEXT_PUBLIC_*` 变量中。
+- [ ] 注册和登录接口已启用限流。
 - [ ] 用户数据查询必须按 `user_id` / `team_id` 隔离。
 - [ ] 付款截图仅本人和管理员可查看。
+- [ ] 手动支付凭证必须是当前用户上传的 `payment_proof_*` 文件。
 - [ ] Supabase Storage 的 `payment-proofs`、`invoices`、`avatars` Bucket 建议设为 Private。
 - [ ] 管理员接口必须鉴权，只有 `admin` / `super_admin` 可以访问。
 - [ ] 订单金额必须以后端 Plan 表为准，前端不能决定价格。
@@ -77,6 +81,7 @@ NEXT_PUBLIC_POLICE_RECORD_NUMBER=
 
 - [ ] Vercel 环境变量已完整填写。
 - [ ] `DEPLOY_MODE=saas`。
+- [ ] `ALLOW_SAAS_LOCAL_JSON=false` 或不设置。
 - [ ] `COOKIE_SECURE=true`。
 - [ ] `NEXT_PUBLIC_APP_URL` 是正式 HTTPS 域名。
 - [ ] Supabase `DATABASE_URL` 使用 pooled connection string。

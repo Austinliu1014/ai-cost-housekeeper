@@ -35,6 +35,7 @@ cp README.md "${STAGING_DIR}/README.md"
 cp docs/DEPLOYMENT.md "${STAGING_DIR}/DEPLOYMENT.md"
 cp docs/CLOUD_SERVER_DEPLOYMENT.md "${STAGING_DIR}/CLOUD_SERVER_DEPLOYMENT.md"
 cp scripts/install-cloud-ubuntu.sh "${STAGING_DIR}/install-cloud-ubuntu.sh"
+cp scripts/create-admin.mjs "${STAGING_DIR}/create-admin.mjs"
 
 cat > "${STAGING_DIR}/start.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -272,7 +273,7 @@ AI 成本管家部署包
 AI_COST_DATA_DIR=/你的/数据目录 ./start.sh
 EOF
 
-chmod +x "${STAGING_DIR}/start.sh" "${STAGING_DIR}/start-local.command" "${STAGING_DIR}/install-cloud-ubuntu.sh"
+chmod +x "${STAGING_DIR}/start.sh" "${STAGING_DIR}/start-local.command" "${STAGING_DIR}/install-cloud-ubuntu.sh" "${STAGING_DIR}/create-admin.mjs"
 
 echo "==> Creating archive"
 mkdir -p "${OUTPUT_DIR}"

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 - 2026-06-02
+
+Public beta hardening.
+
+- Added SaaS persistence guard so public SaaS mode no longer silently falls back to local JSON.
+- Added `ALLOW_SAAS_LOCAL_JSON` for explicit single-server beta deployments.
+- Prevented first SaaS registrant and SaaS demo user from automatically becoming `super_admin`.
+- Added lightweight login and registration rate limiting.
+- Required manual payment proofs to be uploaded by the current account.
+- Added public beta checklist and updated deployment docs.
+- Included `create-admin.mjs` in generated web deployment packages.
+
 ## 0.1.0 - 2026-06-02
 
 Initial open-source Community release preparation.

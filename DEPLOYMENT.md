@@ -139,6 +139,13 @@ STORAGE_BUCKET_INVOICES=invoices
 STORAGE_BUCKET_AVATARS=avatars
 ```
 
+如果 SaaS 模式没有配置 Supabase/PostgreSQL，应用会拒绝隐式使用本地 JSON，避免 Vercel 等无状态平台导致用户数据丢失。只有单台云服务器小范围 Beta，并且数据目录已持久化和备份时，才建议显式设置：
+
+```bash
+ALLOW_SAAS_LOCAL_JSON=true
+AI_COST_DATA_DIR=/var/lib/ai-cost-housekeeper
+```
+
 7. 点击 Deploy。
 8. 部署完成后打开 Vercel 分配的网址测试。
 9. 可访问 `/api/health` 查看基础部署健康状态。
@@ -200,6 +207,8 @@ npm run create-admin
 
 - `admin` 可以进入后台审核订单。
 - `super_admin` 作为最高管理员使用。
+- SaaS 模式下，普通注册用户不会自动成为管理员。
+- 管理员必须通过 `npm run create-admin` 创建或更新。
 - 管理员后台入口包括 `/admin/orders` 和 `/admin/leads`。
 
 审核订单：

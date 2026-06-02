@@ -9,7 +9,7 @@
 - 端口：开放 `80`、`443`
 - 域名：建议准备一个域名，例如 `ai-cost.example.com`
 
-当前版本使用本地 JSON 文件保存数据，适合个人、小团队先用。多人长期公网使用时，后续建议切换 PostgreSQL / Supabase。
+默认安装为本地单用户模式，适合个人、小团队先用。多人公网 Beta 可以切换 SaaS 模式，但必须明确选择持久化方式。多人长期公网使用时，建议切换 PostgreSQL / Supabase。
 
 ## 本机生成部署包
 
@@ -63,6 +63,14 @@ chmod +x /tmp/install-cloud-ubuntu.sh
 /tmp/install-cloud-ubuntu.sh /tmp/ai-cost-housekeeper-web-20260515-142217.tar.gz
 ```
 
+如果你要让外部用户注册登录，并且暂时使用单台云服务器本地 JSON 持久化做小范围 Beta：
+
+```bash
+DEPLOY_MODE=saas ALLOW_SAAS_LOCAL_JSON=true /tmp/install-cloud-ubuntu.sh /tmp/ai-cost-housekeeper-web-20260515-142217.tar.gz ai-cost.example.com your-email@example.com
+```
+
+说明：这种方式必须备份 `/var/lib/ai-cost-housekeeper`。正式公众 SaaS 更建议使用 Supabase/PostgreSQL。
+
 如果你有域名：
 
 ```bash
@@ -107,6 +115,20 @@ systemctl restart ai-cost-housekeeper
 
 ```bash
 journalctl -u ai-cost-housekeeper -f
+```
+
+创建管理员：
+
+```bash
+cd /opt/ai-cost-housekeeper/app
+sudo -u ai-cost-housekeeper env \
+  AI_COST_DATA_DIR=/var/lib/ai-cost-housekeeper \
+  DEPLOY_MODE=saas \
+  ALLOW_SAAS_LOCAL_JSON=true \
+  ADMIN_EMAIL=admin@example.com \
+  ADMIN_PASSWORD=请换成强密码 \
+  ADMIN_ROLE=super_admin \
+  node create-admin.mjs
 ```
 
 查看 Nginx：

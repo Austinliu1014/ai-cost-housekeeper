@@ -1,7 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-export const uploadDir = path.join(process.cwd(), ".data", "uploads");
+const dataDir = process.env.AI_COST_DATA_DIR || path.join(process.cwd(), ".data");
+export const uploadDir = path.join(dataDir, "uploads");
 
 export type UploadPurpose = "payment_proof" | "invoice" | "avatar" | "general";
 
