@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Local env files
+.env*
+!.env.example
+
+# Local runtime data and deployment artifacts
+.data/
+.deploy/
+data/
+dist/
+coverage/
+outputs/
+*.tar.gz
+
+# User-provided payment assets. Keep public/payment/README.md in the repo.
+public/payment/*.png
+public/payment/*.jpg
+public/payment/*.jpeg
+public/payment/*.webp
+
+# Tooling and OS noise
+.vercel/
+.turbo/
+*.tsbuildinfo
+.DS_Store
+public/.DS_Store

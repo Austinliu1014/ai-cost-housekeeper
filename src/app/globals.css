@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --panel: rgba(255, 255, 255, 0.86);
+  --panel-strong: #ffffff;
+  --line: rgba(32, 38, 51, 0.11);
+  --text: #202633;
+  --muted: #657186;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #111620;
+  --panel: rgba(32, 38, 51, 0.78);
+  --panel-strong: #202633;
+  --line: rgba(236, 239, 243, 0.13);
+  --text: #f7f8fa;
+  --muted: #afb8c8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+  background:
+    linear-gradient(135deg, rgba(37, 99, 235, 0.08), transparent 34%),
+    linear-gradient(315deg, rgba(16, 185, 129, 0.08), transparent 32%),
+    var(--bg);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  min-width: 0;
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.22);
+}
+
+.grid-paper {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent 82%);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(101, 113, 134, 0.4);
+}
+
+@layer components {
+  .field {
+    @apply h-11 w-full rounded-xl border border-[var(--line)] bg-[var(--panel-strong)] px-3 text-sm text-[var(--text)] outline-none transition placeholder:text-ink-400 focus:border-signal-blue focus:ring-4 focus:ring-signal-blue/10 dark:placeholder:text-ink-500;
+  }
+
+  .btn-primary {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-ink-950 px-4 text-sm font-semibold text-white shadow-glow transition hover:-translate-y-0.5 dark:bg-white dark:text-ink-950;
+  }
+
+  .btn-secondary {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel-strong)] px-4 text-sm font-semibold text-[var(--text)] transition hover:border-signal-blue/40 hover:text-signal-blue;
+  }
+
+  .btn-danger {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-signal-rose/25 bg-signal-rose/10 px-4 text-sm font-semibold text-signal-rose transition hover:bg-signal-rose hover:text-white;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    background:
+      linear-gradient(135deg, rgba(37, 99, 235, 0.08), transparent 42%),
+      var(--bg);
+  }
+}

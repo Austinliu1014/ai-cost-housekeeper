@@ -1,0 +1,534 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  user
+  admin
+  super_admin
+}
+
+enum UserStatus {
+  active
+  disabled
+  deleted
+}
+
+enum BillingCycle {
+  free
+  monthly
+  yearly
+  one_time
+  custom
+}
+
+enum MemberStatus {
+  active
+  trialing
+  past_due
+  canceled
+  expired
+}
+
+enum OrderStatus {
+  pending_payment
+  pending_review
+  paid
+  rejected
+  canceled
+  refunded
+}
+
+enum PaymentProofStatus {
+  submitted
+  approved
+  rejected
+}
+
+enum RedemptionDuration {
+  one_month
+  one_quarter
+  half_year
+  one_year
+}
+
+enum RedemptionCodeStatus {
+  active
+  disabled
+  expired
+}
+
+enum NotificationType {
+  payment
+  subscription
+  system
+}
+
+enum OwnerType {
+  user
+  team
+}
+
+model AppState {
+  id        String   @id
+  data      Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("app_state")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  phone        String?
+  name         String
+  avatarUrl    String?  @map("avatar_url")
+  passwordHash String?  @map("password_hash")
+  authProvider String   @default("password") @map("auth_provider")
+  role         UserRole @default(user)
+  status       UserStatus @default(active)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  subscriptions UserSubscription[]
+  orders        Order[]
+  paymentProofs PaymentProof[]
+  redemptionRecords RedemptionRecord[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model Plan {
+  id                    String @id @default(uuid())
+  code                  String @unique
+  name                  String
+  price                 Decimal?
+  currency              String @default("CNY")
+  billingCycle          BillingCycle @map("billing_cycle")
+  maxAiTools            Int? @map("max_ai_tools")
+  maxReminders          Int? @map("max_reminders")
+  maxTeamMembers        Int? @map("max_team_members")
+  allowExport           Boolean @default(false) @map("allow_export")
+  allowAiReport         Boolean @default(false) @map("allow_ai_report")
+  allowTeam             Boolean @default(false) @map("allow_team")
+  allowApiUsageSync     Boolean @default(false) @map("allow_api_usage_sync")
+  allowBrowserExtension Boolean @default(false) @map("allow_browser_extension")
+  allowInvoiceArchive   Boolean @default(false) @map("allow_invoice_archive")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  userSubscriptions UserSubscription[]
+  orders            Order[]
+  teams             Team[]
+  redemptionCodes   RedemptionCode[]
+
+  @@map("plans")
+}
+
+model UserSubscription {
+  id                 String @id @default(uuid())
+  userId             String @map("user_id")
+  planId             String @map("plan_id")
+  status             MemberStatus
+  startedAt          DateTime @map("started_at")
+  currentPeriodStart DateTime @map("current_period_start")
+  currentPeriodEnd   DateTime @map("current_period_end")
+  cancelAtPeriodEnd  Boolean @default(false) @map("cancel_at_period_end")
+  canceledAt         DateTime? @map("canceled_at")
+  source             String @default("manual")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+  redemptionRecords RedemptionRecord[]
+
+  @@index([userId, status])
+  @@map("user_subscriptions")
+}
+
+model Order {
+  id             String @id @default(uuid())
+  orderNo        String @unique @map("order_no")
+  userId         String @map("user_id")
+  planId         String @map("plan_id")
+  amount         Decimal?
+  currency       String @default("CNY")
+  status         OrderStatus @default(pending_payment)
+  paymentProvider String @map("payment_provider")
+  paymentMethod  String? @map("payment_method")
+  paidAt         DateTime? @map("paid_at")
+  expiredAt      DateTime @map("expired_at")
+  reviewedAt     DateTime? @map("reviewed_at")
+  reviewedByAdminId String? @map("reviewed_by_admin_id")
+  rejectReason   String? @map("reject_reason")
+  transactionId  String? @map("transaction_id")
+  metadata       Json @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+  transactions PaymentTransaction[]
+  paymentProofs PaymentProof[]
+
+  @@index([userId, status])
+  @@map("orders")
+}
+
+model PaymentProof {
+  id              String @id @default(uuid())
+  orderId         String @map("order_id")
+  userId          String @map("user_id")
+  amountPaid      Decimal @map("amount_paid")
+  paymentMethod   String @map("payment_method")
+  payerName       String? @map("payer_name")
+  payerAccount    String? @map("payer_account")
+  paidAtUserInput DateTime? @map("paid_at_user_input")
+  proofImageUrl   String @map("proof_image_url")
+  note            String?
+  status          PaymentProofStatus @default(submitted)
+  reviewedByAdminId String? @map("reviewed_by_admin_id")
+  reviewedAt      DateTime? @map("reviewed_at")
+  rejectReason    String? @map("reject_reason")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
+  @@index([userId])
+  @@map("payment_proofs")
+}
+
+model Notification {
+  id        String @id @default(uuid())
+  userId    String @map("user_id")
+  title     String
+  content   String
+  type      NotificationType
+  isRead    Boolean @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model PaymentSettings {
+  id                 String @id @default(uuid())
+  wechatQrUrl         String? @map("wechat_qr_url")
+  alipayQrUrl         String? @map("alipay_qr_url")
+  bankAccountName     String? @map("bank_account_name")
+  bankAccountNo       String? @map("bank_account_no")
+  bankName            String? @map("bank_name")
+  paymentInstruction  String? @map("payment_instruction")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("payment_settings")
+}
+
+model RedemptionCode {
+  id             String @id @default(uuid())
+  code           String @unique
+  planId         String @map("plan_id")
+  duration       RedemptionDuration
+  maxRedemptions Int @map("max_redemptions")
+  redeemedCount  Int @default(0) @map("redeemed_count")
+  status         RedemptionCodeStatus @default(active)
+  expiresAt      DateTime? @map("expires_at")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  plan    Plan @relation(fields: [planId], references: [id])
+  records RedemptionRecord[]
+
+  @@index([status, expiresAt])
+  @@map("redemption_codes")
+}
+
+model RedemptionRecord {
+  id                 String @id @default(uuid())
+  codeId             String @map("code_id")
+  userId             String @map("user_id")
+  userSubscriptionId String @map("user_subscription_id")
+  redeemedAt         DateTime @default(now()) @map("redeemed_at")
+
+  code             RedemptionCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  user             User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userSubscription UserSubscription @relation(fields: [userSubscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, userId])
+  @@index([userId, redeemedAt])
+  @@map("redemption_records")
+}
+
+model PaymentTransaction {
+  id                    String @id @default(uuid())
+  orderId               String @map("order_id")
+  userId                String @map("user_id")
+  provider              String
+  providerTransactionId String? @map("provider_transaction_id")
+  amount                Decimal?
+  currency              String @default("CNY")
+  status                String
+  rawCallback           Json @default("{}") @map("raw_callback")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("payment_transactions")
+}
+
+model Team {
+  id          String @id @default(uuid())
+  ownerUserId String @map("owner_user_id")
+  name        String
+  planId      String? @map("plan_id")
+  status      String @default("active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  plan    Plan? @relation(fields: [planId], references: [id])
+  members TeamMember[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id           String @id @default(uuid())
+  teamId       String @map("team_id")
+  userId       String? @map("user_id")
+  role         String
+  invitedEmail String @map("invited_email")
+  status       String
+  joinedAt     DateTime? @map("joined_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, status])
+  @@map("team_members")
+}
+
+model AiTool {
+  id                 String @id @default(uuid())
+  ownerType          OwnerType @map("owner_type")
+  ownerId            String @map("owner_id")
+  createdByUserId    String @map("created_by_user_id")
+  platformName       String @map("platform_name")
+  platformType       String @map("platform_type")
+  accountIdentifier  String? @map("account_identifier")
+  planName           String? @map("plan_name")
+  subscriptionType   String @map("subscription_type")
+  amount             Decimal @default(0)
+  currency           String @default("CNY")
+  billingCycle       String? @map("billing_cycle")
+  purchaseDate       DateTime? @map("purchase_date")
+  expiryDate         DateTime? @map("expiry_date")
+  autoRenew          Boolean @default(false) @map("auto_renew")
+  paymentMethod      String? @map("payment_method")
+  status             String @default("在用")
+  usageFrequency     String @map("usage_frequency")
+  monthlyTokenUsage  BigInt @default(0) @map("monthly_token_usage")
+  inputTokens        BigInt @default(0) @map("input_tokens")
+  outputTokens       BigInt @default(0) @map("output_tokens")
+  apiCostThisMonth   Decimal @default(0) @map("api_cost_this_month")
+  currentBalance     Decimal @default(0) @map("current_balance")
+  resetDate          DateTime? @map("reset_date")
+  mainUseCases       String[] @default([]) @map("main_use_cases")
+  valueScore         Int @default(70) @map("value_score")
+  keepRecommendation String @map("keep_recommendation")
+  cancelUrl          String? @map("cancel_url")
+  notes              String?
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@index([ownerType, ownerId])
+  @@map("ai_tools")
+}
+
+model AgentTool {
+  id                       String @id @default(uuid())
+  ownerType                OwnerType @map("owner_type")
+  ownerId                  String @map("owner_id")
+  createdByUserId          String @map("created_by_user_id")
+  name                     String
+  vendor                   String?
+  officialUrl              String? @map("official_url")
+  description              String?
+  toolType                 String @map("tool_type")
+  logoUrl                  String? @map("logo_url")
+  tags                     Json @default("[]")
+  purchaseStatus           String @map("purchase_status")
+  pricingType              String @map("pricing_type")
+  priceAmount              Decimal @default(0) @map("price_amount")
+  currency                 String @default("CNY")
+  billingCycle             String @map("billing_cycle")
+  purchaseDate             DateTime? @map("purchase_date")
+  expiryDate               DateTime? @map("expiry_date")
+  autoRenew                Boolean @default(false) @map("auto_renew")
+  paymentMethod            String? @map("payment_method")
+  accountIdentifier        String? @map("account_identifier")
+  modelSource              String @map("model_source")
+  costSource               String @map("cost_source")
+  builtinModelName         String? @map("builtin_model_name")
+  builtinModelPrice        String? @map("builtin_model_price")
+  selectedModelId          String? @map("selected_model_id")
+  selectedApiProviderId    String? @map("selected_api_provider_id")
+  allowExternalApiKey      Boolean @default(false) @map("allow_external_api_key")
+  allowBuiltinModel        Boolean @default(true) @map("allow_builtin_model")
+  allowLocalModel          Boolean @default(false) @map("allow_local_model")
+  allowModelSwitch         Boolean @default(false) @map("allow_model_switch")
+  primaryDomain            String? @map("primary_domain")
+  useCaseIds               Json @default("[]") @map("use_case_ids")
+  suitableTasks            Json @default("[]") @map("suitable_tasks")
+  unsuitableTasks          Json @default("[]") @map("unsuitable_tasks")
+  usageFrequency           String @map("usage_frequency")
+  monthlyUsageCount        Int @default(0) @map("monthly_usage_count")
+  monthlyCostEstimate      Decimal @default(0) @map("monthly_cost_estimate")
+  valueScore               Int @default(7) @map("value_score")
+  efficiencyScore          Int @default(7) @map("efficiency_score")
+  costPerformanceScore     Int @default(7) @map("cost_performance_score")
+  keepRecommendation       String @map("keep_recommendation")
+  replacementToolIds       Json @default("[]") @map("replacement_tool_ids")
+  deploymentType           String @map("deployment_type")
+  dataSensitivityLevel     String @map("data_sensitivity_level")
+  commercialUseAllowed     String @map("commercial_use_allowed")
+  notes                    String?
+  linkedSubscriptionId     String? @map("linked_subscription_id")
+  createdAt                DateTime @default(now()) @map("created_at")
+  updatedAt                DateTime @updatedAt @map("updated_at")
+  deletedAt                DateTime? @map("deleted_at")
+
+  @@index([ownerType, ownerId])
+  @@index([toolType, purchaseStatus])
+  @@index([costSource])
+  @@map("agent_tools")
+}
+
+model ToolUseCase {
+  id                   String @id @default(uuid())
+  name                 String
+  domain               String
+  description          String?
+  examples             Json @default("[]")
+  recommendedToolTypes Json @default("[]") @map("recommended_tool_types")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@index([domain])
+  @@map("tool_use_cases")
+}
+
+model ApiProvider {
+  id                String @id @default(uuid())
+  ownerType         OwnerType @map("owner_type")
+  ownerId           String @map("owner_id")
+  name              String
+  providerType      String @map("provider_type")
+  officialUrl       String? @map("official_url")
+  accountIdentifier String? @map("account_identifier")
+  purchaseStatus    String @map("purchase_status")
+  balance           Decimal @default(0)
+  currency          String @default("CNY")
+  billingType       String? @map("billing_type")
+  notes             String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  models ModelAsset[]
+
+  @@index([ownerType, ownerId])
+  @@map("api_providers")
+}
+
+model ModelAsset {
+  id              String @id @default(uuid())
+  apiProviderId   String @map("api_provider_id")
+  name            String
+  modelFamily     String? @map("model_family")
+  inputPrice      Decimal @default(0) @map("input_price")
+  outputPrice     Decimal @default(0) @map("output_price")
+  contextLength   Int @default(0) @map("context_length")
+  supportsText    Boolean @default(true) @map("supports_text")
+  supportsImage   Boolean @default(false) @map("supports_image")
+  supportsAudio   Boolean @default(false) @map("supports_audio")
+  supportsVideo   Boolean @default(false) @map("supports_video")
+  supportsCoding  Boolean @default(false) @map("supports_coding")
+  supportsAgent   Boolean @default(false) @map("supports_agent")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  apiProvider ApiProvider @relation(fields: [apiProviderId], references: [id], onDelete: Cascade)
+
+  @@index([apiProviderId])
+  @@map("model_assets")
+}
+
+model Reminder {
+  id           String @id @default(uuid())
+  ownerType    OwnerType @map("owner_type")
+  ownerId      String @map("owner_id")
+  aiToolId     String @map("ai_tool_id")
+  reminderType String @map("reminder_type")
+  remindAt     DateTime @map("remind_at")
+  channel      String
+  status       String
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([ownerType, ownerId, remindAt])
+  @@map("reminders")
+}
+
+model AuditLog {
+  id           String @id @default(uuid())
+  userId       String? @map("user_id")
+  teamId       String? @map("team_id")
+  action       String
+  resourceType String @map("resource_type")
+  resourceId   String? @map("resource_id")
+  ip           String?
+  userAgent    String? @map("user_agent")
+  metadata     Json @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("audit_logs")
+}
+
+model EnterpriseLead {
+  id              String @id @default(uuid())
+  companyName     String @map("company_name")
+  contactName     String @map("contact_name")
+  phone           String?
+  wechat          String?
+  email           String?
+  teamSize        String? @map("team_size")
+  aiToolCount     String? @map("ai_tool_count")
+  monthlyAiBudget String? @map("monthly_ai_budget")
+  needs           String?
+  status          String @default("new")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("enterprise_leads")
+}

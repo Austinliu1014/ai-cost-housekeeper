@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest an improvement for AI cost management.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What AI cost management problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should the product do?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Subscription ledger
+        - Dashboard and reports
+        - CSV import/export
+        - API usage sync
+        - OCR or email parsing
+        - Team and enterprise
+        - Deployment
+        - Other
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Please remove personal billing data before posting.
